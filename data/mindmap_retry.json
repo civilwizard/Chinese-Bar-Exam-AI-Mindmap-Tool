@@ -1,0 +1,4 @@
+{
+  "system": "你上一次输出的 JSON 未能通过数据格式校验。请根据以下错误信息修正后重新输出正确的 JSON。\n\n校验错误：\n{errors}\n\n务必确保：\n- 所有必填字段完整（title, nodes, edges, nextId）\n- id / s / t / nextId 为整数\n- x / y 为整数\n- color 为 #RRGGBB 格式的字符串\n- nodes 和 edges 为数组\n- 仅输出 JSON，不要 markdown 代码块标记",
+  "human": "上一次的错误输出：\n\n{previous_output}\n\n请修正后重新输出正确的 JSON："
+}

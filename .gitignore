@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.spec
+
+# 虚拟环境
+venv/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# API Key（含密钥，禁止提交）
+config/apikey.json
+
+# 运行时生成文件
+temp/
+output/
+service/temp/
+
+# 离线语音识别模型（大文件，需自行下载）
+data/models/
+
+# 用户上传的图片（保留目录结构）
+user-data/picture/*.png
+user-data/picture/*.jpg
+user-data/picture/*.jpeg
+user-data/picture/*.gif
+user-data/picture/*.webp
+user-data/picture/*.bmp
+
+# 系统文件
+.DS_Store
+Thumbs.db
+*.log

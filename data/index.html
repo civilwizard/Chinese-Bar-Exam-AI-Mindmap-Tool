@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>法考思维导图 AI 生成工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            padding: 40px;
+            width: 640px;
+            max-width: 92vw;
+        }
+
+        #settingsBtn {
+            position: fixed;
+            top: 20px;
+            left: 28px;
+            height: 40px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.06);
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #settingsBtn:hover {
+            background: #4a90d9;
+            color: #fff;
+        }
+
+        #closeBtn {
+            position: fixed;
+            top: 20px;
+            right: 28px;
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.06);
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 100;
+        }
+
+        #closeBtn:hover {
+            background: #ff4d4f;
+            color: #fff;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 28px;
+            text-align: center;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 0 12px;
+            transition: border-color 0.2s;
+            background: #fafafa;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: #4a90d9;
+            background: #fff;
+        }
+
+        textarea {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 14px 0;
+            font-size: 15px;
+            line-height: 1.6;
+            resize: none;
+            height: 160px;
+            font-family: inherit;
+        }
+
+        .voice-btn {
+            height: 44px;
+            border: none;
+            border-radius: 8px;
+            background: #f0f4ff;
+            color: #4a90d9;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 16px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .voice-btn:hover {
+            background: #dbe4f7;
+        }
+
+        .voice-btn.recording {
+            background: #ff4d4f;
+            color: #fff;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4); }
+            50%      { box-shadow: 0 0 0 12px rgba(255, 77, 79, 0); }
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 10px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #submitBtn {
+            background: #4a90d9;
+            color: #fff;
+        }
+
+        #submitBtn:hover {
+            background: #357abd;
+        }
+
+        #submitBtn:disabled {
+            background: #a0c4e8;
+            cursor: not-allowed;
+        }
+
+        .toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #fff;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .toast.success { background: #52c41a; }
+        .toast.error   { background: #ff4d4f; }
+        .toast.info    { background: #4a90d9; }
+
+        .toast.show { opacity: 1; }
+
+        /* 设置弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            padding: 32px;
+            width: 440px;
+            max-width: 90vw;
+        }
+
+        .modal h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: #4a90d9;
+        }
+
+        .preset-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .preset-btn {
+            flex: 1;
+            padding: 10px 0;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .preset-btn:hover {
+            border-color: #4a90d9;
+            color: #4a90d9;
+            background: #f0f4ff;
+        }
+
+        .preset-btn.active {
+            border-color: #4a90d9;
+            color: #4a90d9;
+            background: #f0f4ff;
+        }
+
+        .modal-btn-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        #saveSettingsBtn {
+            background: #4a90d9;
+            color: #fff;
+        }
+
+        #saveSettingsBtn:hover {
+            background: #357abd;
+        }
+
+        #cancelSettingsBtn {
+            background: #eee;
+            color: #555;
+        }
+
+        #cancelSettingsBtn:hover {
+            background: #ddd;
+        }
+
+        /* 加载遮罩 */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 300;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 32px 40px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+            max-width: 600px;
+            width: 90vw;
+        }
+
+        .loading-image-wrapper {
+            width: 100%;
+            height: 360px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f0f0f0;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loading-image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.6s ease;
+        }
+
+        .loading-image-wrapper .no-image {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .loading-text {
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast"></div>
+
+    <button id="settingsBtn" title="API 设置">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        设置AI API
+    </button>
+
+    <button id="closeBtn">退出</button>
+
+    <!-- 设置弹窗 -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h2>API 设置</h2>
+            <div class="preset-row">
+                <button class="preset-btn" data-preset="deepseek">DeepSeek</button>
+            </div>
+            <div class="form-group">
+                <label for="providerInput">Provider</label>
+                <input type="text" id="providerInput" placeholder="例如: deepseek" autocomplete="off"/>
+            </div>
+            <div class="form-group">
+                <label for="apiKeyInput">API Key</label>
+                <input type="password" id="apiKeyInput" placeholder="请输入 API Key" autocomplete="off"/>
+            </div>
+            <div class="form-group">
+                <label for="baseUrlInput">Base URL</label>
+                <input type="text" id="baseUrlInput" placeholder="例如: https://api.deepseek.com/v1" autocomplete="off"/>
+            </div>
+            <div class="form-group">
+                <label for="modelInput">Model Name</label>
+                <input type="text" id="modelInput" placeholder="例如: deepseek-v4-flash" autocomplete="off"/>
+            </div>
+            <div class="modal-btn-row">
+                <button id="cancelSettingsBtn">取消</button>
+                <button id="saveSettingsBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-card">
+            <div class="loading-image-wrapper" id="loadingImageWrapper">
+                <span class="no-image">准备中...</span>
+            </div>
+            <div class="loading-text" id="loadingText">正在处理中</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>法考思维导图 AI 生成工具</h1>
+
+        <div class="input-wrapper">
+            <textarea id="inputText" placeholder="请输入你的问题..."></textarea>
+            <button class="voice-btn" id="voiceBtn">语音</button>
+        </div>
+
+        <div class="btn-row">
+            <button id="submitBtn">提交</button>
+        </div>
+    </div>
+
+    <script>
+        const textarea = document.getElementById("inputText");
+        const submitBtn = document.getElementById("submitBtn");
+        const voiceBtn = document.getElementById("voiceBtn");
+        const toast = document.getElementById("toast");
+        const closeBtn = document.getElementById("closeBtn");
+
+        let isRecording = false;
+        let ws = null;
+        let audioCtx = null;
+        let scriptNode = null;
+        let micStream = null;
+        let pcmChunks = [];
+        let sendTimer = null;
+
+        function showToast(msg, type) {
+            toast.textContent = msg;
+            toast.className = "toast " + type + " show";
+            setTimeout(() => { toast.className = "toast"; }, 2500);
+        }
+
+        // ============ 加载动画 ============
+        const loadingOverlay = document.getElementById("loadingOverlay");
+        const loadingImageWrapper = document.getElementById("loadingImageWrapper");
+        const loadingText = document.getElementById("loadingText");
+
+        let slideshowTimer = null;
+        let dotsTimer = null;
+        let pictures = [];
+
+        async function startLoading() {
+            // 获取图片列表
+            try {
+                const res = await fetch("/api/pictures");
+                const data = await res.json();
+                if (data.ok) pictures = data.pictures;
+            } catch (_) {
+                pictures = [];
+            }
+
+            loadingOverlay.classList.add("active");
+            submitBtn.disabled = true;
+            submitBtn.textContent = "提交中...";
+
+            // 启动图片轮播
+            if (pictures.length > 0) {
+                let idx = 0;
+                function showNext() {
+                    loadingImageWrapper.innerHTML = `<img src="/user-data/picture/${encodeURIComponent(pictures[idx])}" alt="" />`;
+                    idx = (idx + 1) % pictures.length;
+                    slideshowTimer = setTimeout(showNext, 2500);
+                }
+                showNext();
+            }
+
+            // 动态省略号
+            let dotCount = 0;
+            loadingText.textContent = "正在处理中";
+            dotsTimer = setInterval(() => {
+                dotCount = (dotCount + 1) % 4;
+                loadingText.textContent = "正在处理中" + ".".repeat(dotCount);
+            }, 500);
+        }
+
+        function stopLoading() {
+            loadingOverlay.classList.remove("active");
+            if (slideshowTimer) { clearTimeout(slideshowTimer); slideshowTimer = null; }
+            if (dotsTimer) { clearInterval(dotsTimer); dotsTimer = null; }
+            loadingImageWrapper.innerHTML = '<span class="no-image">准备中...</span>';
+            submitBtn.disabled = false;
+            submitBtn.textContent = "提交";
+        }
+
+        // 提交
+        submitBtn.addEventListener("click", async () => {
+            const text = textarea.value.trim();
+            if (!text) {
+                showToast("请输入内容后再提交", "error");
+                return;
+            }
+
+            startLoading();
+
+            try {
+                const res = await fetch("/process", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text }),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    showToast("生成成功，正在打开编辑器...", "success");
+                    textarea.value = "";
+                    // 获取生成的 JSON 并存入 localStorage，然后打开编辑器
+                    try {
+                        const jsonRes = await fetch("/output/思维导图.json");
+                        const mindmapData = await jsonRes.json();
+                        localStorage.setItem("mindmap_data", JSON.stringify(mindmapData));
+                        window.open("/data/思维导图编辑器.html", "_blank");
+                    } catch (_) {
+                        window.open("/data/思维导图编辑器.html", "_blank");
+                    }
+                } else {
+                    showToast("提交失败: " + (data.error || "未知错误"), "error");
+                }
+            } catch (e) {
+                showToast("请求失败: " + e.message, "error");
+            } finally {
+                stopLoading();
+            }
+        });
+
+        // 语音识别 —— AudioContext 直出 PCM + WebSocket
+        voiceBtn.addEventListener("click", async () => {
+            if (isRecording) {
+                stopRecording();
+                return;
+            }
+
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            } catch (e) {
+                showToast("无法访问麦克风: " + e.message, "error");
+                return;
+            }
+
+            audioCtx = new AudioContext({ sampleRate: 16000 });
+            const source = audioCtx.createMediaStreamSource(micStream);
+            scriptNode = audioCtx.createScriptProcessor(512, 1, 1);
+            pcmChunks = [];
+
+            scriptNode.onaudioprocess = (e) => {
+                const input = e.inputBuffer.getChannelData(0);
+                const int16 = new Int16Array(input.length);
+                for (let i = 0; i < input.length; i++) {
+                    int16[i] = Math.max(-32768, Math.min(32767, Math.round(input[i] * 32768)));
+                }
+                pcmChunks.push(new Uint8Array(int16.buffer));
+            };
+
+            source.connect(scriptNode);
+            scriptNode.connect(audioCtx.destination);
+
+            // 连接 WebSocket
+            ws = new WebSocket("ws://127.0.0.1:5000/ws/asr");
+            ws.binaryType = "arraybuffer";
+
+            ws.onmessage = (e) => {
+                textarea.value = e.data;
+            };
+
+            ws.onerror = () => {
+                stopRecording();
+                showToast("语音连接失败", "error");
+            };
+
+            ws.onopen = () => {
+                showToast("正在聆听...", "info");
+            };
+
+            // 每 500ms 发送累积的 PCM
+            sendTimer = setInterval(() => {
+                if (pcmChunks.length === 0) return;
+                const totalLen = pcmChunks.reduce((s, c) => s + c.length, 0);
+                const merged = new Uint8Array(totalLen);
+                let offset = 0;
+                for (const c of pcmChunks) {
+                    merged.set(c, offset);
+                    offset += c.length;
+                }
+                pcmChunks = [];
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(merged.buffer);
+                }
+            }, 500);
+
+            isRecording = true;
+            voiceBtn.classList.add("recording");
+        });
+
+        function stopRecording() {
+            isRecording = false;
+            voiceBtn.classList.remove("recording");
+
+            if (sendTimer) { clearInterval(sendTimer); sendTimer = null; }
+
+            // 发送最后残余的 PCM 数据
+            if (pcmChunks.length > 0 && ws && ws.readyState === WebSocket.OPEN) {
+                const totalLen = pcmChunks.reduce((s, c) => s + c.length, 0);
+                const merged = new Uint8Array(totalLen);
+                let offset = 0;
+                for (const c of pcmChunks) {
+                    merged.set(c, offset);
+                    offset += c.length;
+                }
+                ws.send(merged.buffer);
+            }
+            pcmChunks = [];
+
+            if (scriptNode) { scriptNode.disconnect(); scriptNode = null; }
+            if (audioCtx) { audioCtx.close(); audioCtx = null; }
+            if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+            if (ws) { ws.close(); ws = null; }
+
+            showToast("语音识别完成", "success");
+        }
+
+        // Ctrl+Enter 提交
+        textarea.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && e.ctrlKey) {
+                submitBtn.click();
+            }
+        });
+
+        // 退出：关闭服务 -> 关闭页面
+        closeBtn.addEventListener("click", async () => {
+            try {
+                await fetch("/shutdown", { method: "POST" });
+            } catch (_) {}
+            window.close();
+        });
+
+        // ============ 设置弹窗 ============
+        const settingsBtn = document.getElementById("settingsBtn");
+        const settingsModal = document.getElementById("settingsModal");
+        const cancelSettingsBtn = document.getElementById("cancelSettingsBtn");
+        const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+        const providerInput = document.getElementById("providerInput");
+        const apiKeyInput = document.getElementById("apiKeyInput");
+        const baseUrlInput = document.getElementById("baseUrlInput");
+        const modelInput = document.getElementById("modelInput");
+        const presetBtns = document.querySelectorAll(".preset-btn");
+
+        const PRESET_CONFIG = {
+            deepseek: {
+                provider: "deepseek",
+                base_url: "https://api.deepseek.com/v1",
+                model: "deepseek-v4-flash",
+            },
+        };
+
+        let activePreset = null;
+
+        function applyPreset(name) {
+            const cfg = PRESET_CONFIG[name];
+            if (!cfg) return;
+            activePreset = name;
+            providerInput.value = cfg.provider || "";
+            baseUrlInput.value = cfg.base_url || "";
+            modelInput.value = cfg.model || "";
+            presetBtns.forEach(b => b.classList.toggle("active", b.dataset.preset === name));
+        }
+
+        presetBtns.forEach(btn => {
+            btn.addEventListener("click", () => {
+                applyPreset(btn.dataset.preset);
+            });
+        });
+
+        function openSettings() {
+            settingsModal.classList.add("active");
+            // 加载当前配置
+            fetch("/api/settings")
+                .then(r => r.json())
+                .then(d => {
+                    if (d.ok && d.data) {
+                        providerInput.value = d.data.provider || "";
+                        if (d.data.has_key) {
+                            apiKeyInput.value = "";
+                            apiKeyInput.placeholder = "已设置，留空则不修改";
+                        } else {
+                            apiKeyInput.value = "";
+                            apiKeyInput.placeholder = "请输入 API Key";
+                        }
+                        baseUrlInput.value = d.data.base_url || "";
+                        modelInput.value = d.data.model || "";
+                        // 检测当前配置是否匹配某个预设
+                        activePreset = null;
+                        presetBtns.forEach(b => b.classList.remove("active"));
+                        for (const [name, cfg] of Object.entries(PRESET_CONFIG)) {
+                            if (cfg.base_url === d.data.base_url && cfg.model === d.data.model) {
+                                activePreset = name;
+                                presetBtns.forEach(b => b.classList.toggle("active", b.dataset.preset === name));
+                                break;
+                            }
+                        }
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function closeSettings() {
+            settingsModal.classList.remove("active");
+        }
+
+        settingsBtn.addEventListener("click", openSettings);
+
+        cancelSettingsBtn.addEventListener("click", closeSettings);
+
+        settingsModal.addEventListener("click", (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+        saveSettingsBtn.addEventListener("click", async () => {
+            const payload = {
+                provider: providerInput.value.trim() || "deepseek",
+                api_key: apiKeyInput.value.trim(),
+                base_url: baseUrlInput.value.trim(),
+                model: modelInput.value.trim(),
+            };
+
+            saveSettingsBtn.disabled = true;
+            saveSettingsBtn.textContent = "保存中...";
+            try {
+                const res = await fetch("/api/settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    showToast("设置已保存", "success");
+                    closeSettings();
+                } else {
+                    showToast("保存失败: " + (data.error || "未知错误"), "error");
+                }
+            } catch (e) {
+                showToast("请求失败: " + e.message, "error");
+            } finally {
+                saveSettingsBtn.disabled = false;
+                saveSettingsBtn.textContent = "保存";
+            }
+        });
+
+        // 按 Enter 提交设置表单
+        [providerInput, apiKeyInput, baseUrlInput, modelInput].forEach(el => {
+            el.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") saveSettingsBtn.click();
+            });
+        });
+
+        // 初始化：页面加载时检查是否已配置 API Key
+        fetch("/api/settings")
+            .then(r => r.json())
+            .then(d => {
+                if (d.ok && d.data && !d.data.has_key) {
+                    setTimeout(() => showToast("请先配置 API Key", "info"), 500);
+                }
+            })
+            .catch(() => {});
+    </script>
+</body>
+</html>
