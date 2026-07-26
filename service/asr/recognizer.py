@@ -2,9 +2,10 @@ import os
 
 import numpy as np
 
+from common import get_project_root
+
 SAMPLE_RATE = 16000
-_PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_MODEL_DIR = os.path.join(_PROJECT_DIR, "data", "models", "sensevoice_int8_zh")
+_MODEL_DIR = os.path.join(str(get_project_root()), "data", "models", "sensevoice_int8_zh")
 
 _recognizer = None
 

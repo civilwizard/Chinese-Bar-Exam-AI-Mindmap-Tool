@@ -2,9 +2,8 @@ import os
 
 from flask import Blueprint, request, jsonify
 
+from common import get_project_root
 from service.mindmap.mindmap import save_text_input, generate_from_txt
-
-PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 mindmap_bp = Blueprint("mindmap", __name__)
 
@@ -20,7 +19,7 @@ def process():
     if not txt_path:
         return jsonify({"ok": False, "error": "保存失败"}), 500
 
-    json_path = os.path.join(PROJECT_DIR, "output", "思维导图.json")
+    json_path = os.path.join(str(get_project_root()), "output", "思维导图.json")
 
     ok = generate_from_txt(txt_path, json_path)
     if not ok:

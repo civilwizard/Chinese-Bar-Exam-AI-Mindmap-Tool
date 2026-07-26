@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from common import save_string
+from common import get_project_root, save_string
 from module.mindmap.generator import MindMapGenerator
 
 
@@ -19,7 +19,7 @@ def save_text_input(text: str) -> str:
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     filename = f"文字输入_{ts}.txt"
 
-    temp_dir = Path(__file__).resolve().parent.parent.parent / "temp"
+    temp_dir = get_project_root() / "temp"
     file_path = temp_dir / filename
     ok = save_string(str(temp_dir), text, filename)
     return str(file_path.resolve()) if ok else ""

@@ -7,6 +7,7 @@ from pathlib import Path
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
+from common import get_project_root
 from common.apikey import apikey
 from common.template import TemplateLoader, Template
 from module.mindmap.schema import MindMap
@@ -91,7 +92,7 @@ class MindMapGenerator:
         self._log_lines.append(msg)
 
     def _write_log(self, ts: str) -> None:
-        log_dir = Path(__file__).resolve().parent.parent.parent / "temp"
+        log_dir = get_project_root() / "temp"
         log_dir.mkdir(parents=True, exist_ok=True)
         log_path = log_dir / f"mindmap_log_{ts}.txt"
         log_path.write_text("\n".join(self._log_lines), encoding="utf-8")

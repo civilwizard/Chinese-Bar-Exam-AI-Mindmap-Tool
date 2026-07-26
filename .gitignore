@@ -5,7 +5,7 @@ __pycache__/
 dist/
 build/
 *.spec
-
+*.exe
 # 虚拟环境
 venv/
 .venv/

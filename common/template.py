@@ -1,7 +1,15 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
+
+
+def _get_data_dir() -> Path:
+    """获取 data/ 目录（兼容 PyInstaller 打包模式）。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "data"
+    return Path(__file__).resolve().parent.parent / "data"
 
 
 class Template:
@@ -30,7 +38,7 @@ class TemplateLoader:
 
     def __init__(self, data_dir: str | Path | None = None) -> None:
         if data_dir is None:
-            data_dir = Path(__file__).resolve().parent.parent / "data"
+            data_dir = _get_data_dir()
         self._data_dir = Path(data_dir)
 
     def load(self, name: str) -> Template:

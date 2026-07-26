@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any, Optional, Union
 
@@ -18,7 +19,16 @@ class APIKeyStore:
 
     def __init__(self, config_path: Optional[Union[str, Path]] = None):
         if config_path is None:
-            config_path = Path(__file__).resolve().parent.parent / "config" / "apikey.json"
+            if getattr(sys, "frozen", False):
+                # PyInstaller 打包后，去 exe 所在目录找 config/apikey.json
+                config_path = (
+                    Path(sys.executable).resolve().parent / "config" / "apikey.json"
+                )
+            else:
+                # 开发模式：相对于 common/../config/apikey.json
+                config_path = (
+                    Path(__file__).resolve().parent.parent / "config" / "apikey.json"
+                )
         self._path = Path(config_path)
         self._data: dict[str, Any] = {}
         self._load()
