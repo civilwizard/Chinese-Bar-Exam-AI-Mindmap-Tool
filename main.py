@@ -1,4 +1,5 @@
 import os
+import shutil
 import sys
 import time
 import threading
@@ -14,6 +15,7 @@ if getattr(sys, "frozen", False):
 else:
     PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(PROJECT_DIR, "data")
+OUTPUT_DIR = os.path.join(PROJECT_DIR, "output")
 USERDATA_DIR = os.path.join(PROJECT_DIR, "user-data")
 PICTURE_DIR = os.path.join(USERDATA_DIR, "picture")
 
@@ -22,7 +24,7 @@ from api.setting_config import setting_bp
 from api.exam_api import exam_bp
 from service.asr.websocket_handler import ASRWebSocketHandler
 from service.asr.recognizer import preload
-from service.exam.service import load_questions
+from service.exam.service import load_questions, init_record
 
 app.register_blueprint(mindmap_bp)
 app.register_blueprint(setting_bp)
@@ -30,6 +32,7 @@ app.register_blueprint(exam_bp)
 
 EXAM_JSON = os.path.join(USERDATA_DIR, "exam", "法考分科真题.json")
 load_questions(EXAM_JSON)
+init_record(os.path.join(DATA_DIR, "错题记录.xlsx"))
 
 
 @sock.route("/ws/asr")
@@ -80,7 +83,13 @@ def shutdown():
 
 
 def _do_shutdown():
-    time.sleep(0.5)
+    time.sleep(0.3)
+    # 退出前复制错题记录到 output
+    src = os.path.join(DATA_DIR, "错题记录.xlsx")
+    if os.path.exists(src):
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        shutil.copy2(src, os.path.join(OUTPUT_DIR, "错题记录.xlsx"))
+    time.sleep(0.2)
     os._exit(0)
 
 

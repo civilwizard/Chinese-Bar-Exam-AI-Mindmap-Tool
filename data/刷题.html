@@ -159,6 +159,33 @@ body {
     color: #4a90d9;
 }
 
+.topbar .shutdown-btn {
+    color: #ff4d4f;
+    border-color: #ffccc7;
+    margin-left: auto;
+}
+
+.topbar .shutdown-btn:hover {
+    background: #ff4d4f;
+    color: #fff;
+    border-color: #ff4d4f;
+}
+
+.search-input {
+    height: 34px;
+    width: 130px;
+    padding: 0 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #555;
+    outline: none;
+}
+
+.search-input:focus {
+    border-color: #4a90d9;
+}
+
 .topbar .progress {
     flex: 1;
     text-align: center;
@@ -351,6 +378,14 @@ body {
 
 .btn-random:hover { background: #e8e8e8; }
 
+.btn-clear {
+    background: #fff;
+    color: #ff4d4f;
+    border: 1px solid #ffccc7 !important;
+}
+
+.btn-clear:hover { background: #fff2f0; }
+
 /* 反馈区 */
 .feedback {
     margin-top: 20px;
@@ -441,6 +476,8 @@ body {
         <button class="nav-btn" onclick="goMindmap()" title="切换到思维导图">
             ← 思维导图
         </button>
+        <input type="text" id="searchInput" class="search-input"
+            placeholder="搜题号..." onkeydown="onSearchKeydown(event)">
         <span class="progress" id="progress">第 - 题</span>
         <select id="filterType" onchange="applyFilter()">
             <option value="">全部题型</option>
@@ -456,6 +493,7 @@ body {
         <select id="filterLevel2" onchange="applyFilter()">
             <option value="">全部二级考点</option>
         </select>
+        <button class="nav-btn shutdown-btn" onclick="shutdown()" title="退出程序">退出</button>
     </div>
     <div class="content" id="content">
         <div class="question-card" id="questionCard">
@@ -694,6 +732,7 @@ function renderQuestion() {
             <button class="btn-submit" id="btnSubmit" onclick="submitAnswer()">提交答案</button>
             <button class="btn-next" onclick="nextQuestion()">下一题 ▶</button>
             <button class="btn-random" onclick="randomQuestion()">随机</button>
+            <button class="btn-clear" onclick="clearHistory()">清除记录</button>
         </div>
         <div class="feedback" id="feedback"></div>
     `;
@@ -800,6 +839,64 @@ function randomQuestion() {
 
 function goMindmap() {
     window.location.href = "/";
+}
+
+async function clearHistory() {
+    if (!currentQuestion) return;
+    if (!confirm("确定清除本题的所有做题记录吗？此操作不可撤销。")) return;
+
+    try {
+        const res = await fetch(`/api/exam/record/${currentQuestion.id}`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.ok) {
+            showToast("记录已清除", "success");
+            // 重置当前题状态
+            submitted = false;
+            selectedOptions = [];
+            delete questionDone[currentQuestion.id];
+            updateSidebarChips();
+            renderQuestion();
+        } else {
+            showToast("清除失败: " + (data.error || "未知错误"), "error");
+        }
+    } catch (e) {
+        showToast("请求失败: " + e.message, "error");
+    }
+}
+
+async function shutdown() {
+    try {
+        await fetch("/shutdown", { method: "POST" });
+    } catch (_) {}
+    window.close();
+}
+
+function onSearchKeydown(e) {
+    if (e.key === "Enter") {
+        const query = document.getElementById("searchInput").value.trim();
+        if (!query) return;
+        // 先在当前筛选列表中找精确匹配
+        const match = filteredQuestions.find(q => q.id === query);
+        if (match) {
+            jumpToQuestion(query);
+        } else {
+            // 模糊搜索
+            fetch(`/api/exam/search?q=${encodeURIComponent(query)}`)
+                .then(r => r.json())
+                .then(d => {
+                    if (d.ok && d.data.length > 0) {
+                        filteredQuestions = d.data;
+                        document.getElementById("progress").textContent =
+                            `搜索 "${query}" 共 ${filteredQuestions.length} 题`;
+                        buildSidebar();
+                        loadQuestion(0);
+                    } else {
+                        showToast("未找到匹配的题目", "info");
+                    }
+                })
+                .catch(e => showToast("搜索失败: " + e.message, "error"));
+        }
+    }
 }
 
 // ==================== 键盘快捷键 ====================
